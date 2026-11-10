@@ -28,7 +28,7 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
 .wrap{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
-header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
 h1{font-size:26px;margin:0;letter-spacing:-.02em}
 h1 small{display:block;font-size:13px;font-weight:400;color:var(--text-2);letter-spacing:0}
 h2{font-size:15px;margin:0 0 10px;letter-spacing:-.01em}
@@ -47,6 +47,8 @@ button:hover{filter:brightness(.97)}
 .g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
 .top{display:grid;gap:14px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
 @media (max-width:900px){.top{grid-template-columns:1fr}}
+.top>*,.grid>*{min-width:0}
+.seg{flex-wrap:wrap}
 #map{height:330px;border-radius:10px;border:1px solid var(--line)}
 .status{color:var(--text-2);font-size:13px;min-height:20px;margin:4px 0 12px}
 .status.err{color:var(--bad-line)}
@@ -84,13 +86,40 @@ tr.cons td{font-weight:700;background:var(--surface-2)}
 section{margin-top:14px}
 .method li{margin-bottom:4px}
 .leaflet-container{background:var(--surface-2)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);width:100%;margin-top:4px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 14px;font-weight:600;color:var(--text-2)}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+.verdict{border-width:2px;margin-bottom:14px}
+.verdict .vbig{font-size:34px;font-weight:800;letter-spacing:-.02em}
+.verdict ul{margin:8px 0 0;padding-left:20px}
+.verdict.go{border-color:#1baf7a}.verdict.marginal{border-color:#eda100}.verdict.nogo{border-color:#e34948}
+.plan{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin:6px 0 0}
+.plan dt{color:var(--text-2)}.plan dd{margin:0;font-weight:700}
+table.hours th,table.hours td{padding:5px 6px;text-align:center}
+table.hours td:first-child,table.hours th:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
+table.hours .on{background:var(--surface-2)}
+table.hours .turn{font-weight:800;outline:2px solid var(--accent);outline-offset:-2px}
+.rk{display:inline-block;min-width:34px;border-radius:6px;padding:1px 4px;font-weight:600}
+.rk.l{color:var(--text-2)}.rk.m{background:#eda10033}.rk.h{background:#e3494838}
+table.sortable th{cursor:pointer;user-select:none}
+table.sortable th.sorted::after{content:" ▾"}
+table.sortable tbody tr{cursor:pointer}
+table.sortable tbody tr:hover td{background:var(--surface-2)}
+table.sortable tr.sel td{background:var(--surface-2);font-weight:600}
+.kcard .v{font-size:30px;font-weight:800;letter-spacing:-.02em}
+
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <h1>Peak Forecast <small>Colorado mountain weather by elevation: multi-model consensus, NWS and SNOTEL</small></h1>
-  <div class="controls">
+  <h1>Peak Forecast <small>Colorado mountain weather by elevation: multi-model consensus, NWS, SNOTEL and CAIC</small></h1>
+  <nav class="tabs" id="tabs" role="tablist">
+    <button data-tab="forecast" class="on" role="tab">Forecast</button><button data-tab="summit" role="tab">Summit Window</button><button data-tab="ski" role="tab">Ski Season</button>
+  </nav>
+</header>
+<div id="tab-forecast">
+<div class="controls" style="margin-bottom:6px">
     <input id="find" list="locnames" placeholder="Search peaks & resorts…" aria-label="Search" style="width:200px">
     <datalist id="locnames"></datalist>
     <select id="loc" aria-label="Mountain"></select>
@@ -98,8 +127,7 @@ section{margin-top:14px}
       <button data-d="3">3d</button><button data-d="5">5d</button><button data-d="7" class="on">7d</button><button data-d="10">10d</button>
     </div>
     <button id="refresh" class="primary">Refresh</button>
-  </div>
-</header>
+</div>
 <div id="status" class="status"></div>
 <div id="alerts"></div>
 
@@ -168,6 +196,79 @@ section{margin-top:14px}
     <li><b>Limits:</b> no forecast is exact. Mountain snow totals routinely miss by ±30–50% beyond 48 h, and orographic and wind effects at ridge scale are finer than any model grid. Days 1–2 are much more reliable than days 6–10. For backcountry travel, always check <a href="https://avalanche.state.co.us" target="_blank" rel="noopener">CAIC</a>.</li>
   </ul>
 </section>
+</div><!-- /tab-forecast -->
+
+<div id="tab-summit" hidden>
+  <div class="controls" style="margin-bottom:8px">
+    <select id="sPeak" aria-label="Peak"></select>
+    <div class="seg" id="sDate" role="group" aria-label="Date"></div>
+  </div>
+  <div class="controls" style="margin-bottom:6px;font-size:13px">
+    <div class="seg" id="sPace" role="group" aria-label="Pace"><button data-p="1.25">Relaxed</button><button data-p="1" class="on">Average</button><button data-p="0.8">Fast</button></div>
+    <span>Route <input id="sDist" type="number" step="0.5" min="1" style="width:70px"> mi round trip · <input id="sGain" type="number" step="50" min="100" style="width:80px"> ft gain</span>
+    <span class="muted" id="sRouteNote"></span>
+  </div>
+  <div id="sStatus" class="status"></div>
+  <div class="top">
+    <div>
+      <div class="card verdict" id="sVerdict"></div>
+      <section class="card">
+        <h2>Hour by hour on the summit</h2>
+        <div class="tablewrap"><table id="sHours" class="hours"></table></div>
+        <div class="note">Shaded columns are your time on the mountain; the bold column is your turnaround time. Storm risk blends the NWS thunderstorm forecast with how many models show storm signals (instability plus precipitation, or a thunderstorm forecast).</div>
+      </section>
+    </div>
+    <div>
+      <div class="card" id="sPlan"></div>
+      <section class="card" id="sAvy"></section>
+      <section class="card">
+        <h2>Send to your group</h2>
+        <pre class="summary" id="sSummary">Loading…</pre>
+        <div class="controls"><button id="sCopy" class="primary">Copy text</button><button id="sShare">Share…</button><span id="sCopied" class="muted"></span></div>
+      </section>
+    </div>
+  </div>
+  <section class="card">
+    <h2>Thunderstorm risk on the summit</h2>
+    <div class="legend"><span><i style="--c:#1baf7a"></i>Low (&lt;15%)</span><span><i style="--c:#eda100"></i>Moderate (15–29%)</span><span><i style="--c:#e34948"></i>High (30%+)</span></div>
+    <div class="chartbox" style="height:200px"><canvas id="cStorm"></canvas></div>
+  </section>
+  <section class="grid g2">
+    <div class="card"><h2>Summit wind</h2><div class="legend"><span><i style="--c:var(--summit)"></i>Sustained</span><span><i style="--c:var(--base)"></i>Gusts</span></div><div class="chartbox" style="height:220px"><canvas id="cSWind"></canvas></div></div>
+    <div class="card"><h2>Summit temperature</h2><div class="legend"><span><i style="--c:var(--summit)"></i>Air temp</span><span><i style="--c:var(--base)"></i>Feels like (wind chill)</span></div><div class="chartbox" style="height:220px"><canvas id="cSTemp"></canvas></div></div>
+  </section>
+  <section class="card method">
+    <h2>How the summit window works</h2>
+    <ul>
+      <li><b>Storm onset</b> is the first hour from 8 AM onward with High (30%+) thunderstorm risk. You should be heading down early enough to reach treeline before then, with a 30-minute margin. Lightning above treeline is the leading cause of death on Colorado peaks.</li>
+      <li><b>Without storms</b>, your turnaround is the earlier of 1 PM or late enough to get down an hour before sunset.</li>
+      <li><b>Hiking time</b> uses a mountain version of Naismith's rule: ascent ≈ (one-way miles ÷ 2.2 mph) + (gain ÷ 1,400 ft/hr), scaled by your pace. Descent takes about 60% of the ascent time. Route distance and gain are estimated from trailhead-to-summit geometry, so <b>enter your actual route numbers</b> for a better plan.</li>
+      <li><b>No-go triggers:</b> High storm risk at your turnaround time, gusts over 55 mph, wind chill below −20°F, or more than 8" of new snow. <b>Marginal triggers:</b> moderate storm risk, gusts 40–55 mph, wind chill below 0°F, a start before 3 AM, 3–8" of new snow, or CAIC danger of Considerable or higher.</li>
+      <li>This is decision support, not a guarantee. Watch the sky: towering clouds before 11 AM mean turn around.</li>
+    </ul>
+  </section>
+</div><!-- /tab-summit -->
+
+<div id="tab-ski" hidden>
+  <div id="kStatus" class="status"></div>
+  <h2 style="margin:4px 0 8px" id="kTopTitle">Powder watch</h2>
+  <div class="grid g3" id="kTop"></div>
+  <section class="card">
+    <h2>Resort snow report <span class="muted" style="font-weight:400;font-size:12px">· click a column to sort, click a row to see its season</span></h2>
+    <div class="tablewrap"><table id="kTable" class="sortable"></table></div>
+    <div class="note">Forecast = median of 6 models at mid-mountain (range in parentheses). Measured columns come from the nearest SNOTEL station, an automated USDA snow sensor near (not at) the resort. Depth change is natural settled snow, not a resort's official new-snow stake. Resorts don't publish their own snow reports in an open data format, so they aren't included.</div>
+  </section>
+  <section class="grid g2">
+    <div class="card"><h2>Snowpack vs normal (% of median SWE)</h2><div class="chartbox" style="height:520px"><canvas id="cPct"></canvas></div><div class="note" id="kPctNote"></div></div>
+    <div class="card"><h2 id="kSelTitle">Season snowpack</h2>
+      <div class="legend"><span><i style="--c:var(--summit)"></i>This season</span><span><i style="--c:var(--base)"></i>Last season</span><span><i style="--c:var(--ref)"></i>30-yr median</span></div>
+      <div class="chartbox" style="height:300px"><canvas id="cSeason"></canvas></div>
+      <div class="note" id="kSelNote"></div>
+      <h3 style="margin-top:14px">Next 7 days at this resort (mid-mountain)</h3>
+      <div class="chartbox" style="height:180px"><canvas id="cKFc"></canvas></div>
+    </div>
+  </section>
+</div><!-- /tab-ski -->
 </div>
 
 <script>
@@ -354,6 +455,7 @@ function snowStr(x){ if(x==null) return '–'; if(x<0.1) return '0"'; if(x<0.95)
 function snowRange(lo,hi){ const a=Math.round(lo), b=Math.round(hi); if(hi<0.1) return '0"'; if(b<1) return '<1"'; if(a===b) return a+'"'; return `${a}–${b}"`; }
 const inStr = x => x==null ? '–' : (x<0.005 ? '0.00"' : x.toFixed(2)+'"');
 const degStr = x => x==null ? '–' : Math.round(x)+'°';
+async function getJSONRetry(url, tries=3){ for(let i=0;; i++){ try { return await getJSON(url); } catch(e){ if(i >= tries-1) throw e; await new Promise(r => setTimeout(r, 800*(i+1))); } } }
 async function getJSON(url, opts){ const r = await fetch(url, opts); if(!r.ok) throw new Error(`${r.status} ${new URL(url).host}`); return r.json(); }
 
 // Stull (2011) wet-bulb, °F in/out
@@ -437,7 +539,7 @@ function processBand(r, nDays){
     const hasPrecip = idx.some(k => (hourly.P[k]||0) > 0.005);
     return { d, per, snow:stat('snow'), P:stat('P'), hi:stat('hi'), lo:stat('lo'), rh:stat('rh'), gust:stat('gust'),
       sunH: dm('sun')!=null ? dm('sun')/3600 : null, dlH: dm('dl')!=null ? dm('dl')/3600 : null, uv: dm('uv'),
-      rise: models[ids[0]]?.rise[di], set: models[ids[0]]?.set[di],
+      rise: ids.map(id => models[id].rise[di]).find(v => v), set: ids.map(id => models[id].set[di]).find(v => v),
       snowLevel: hasPrecip && fls.length ? Math.max(0, Math.min(...fls) - 1000) : null };
   });
   // storm totals: sum of daily medians; range from models covering every day
@@ -488,7 +590,7 @@ async function fetchNWS(pt){
 const AWDB = 'https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1';
 async function snotelStations(){
   try { const c = JSON.parse(localStorage.getItem('snotel-co-v1')); if(c && Date.now()-c.t < 7*864e5) return c.s; } catch(e){}
-  const s = (await getJSON(`${AWDB}/stations?stationTriplets=*:CO:SNTL&activeOnly=true`))
+  const s = (await getJSONRetry(`${AWDB}/stations?stationTriplets=*:CO:SNTL&activeOnly=true`))
     .filter(x=>x.stationTriplet.endsWith(':CO:SNTL'))
     .map(x=>({id:x.stationTriplet, name:x.name, lat:x.latitude, lon:x.longitude, ft:Math.round(x.elevation)}));
   try { localStorage.setItem('snotel-co-v1', JSON.stringify({t:Date.now(), s})); } catch(e){}
@@ -498,7 +600,7 @@ function distMi(a,b,c,d){ const R=3958.8, r=Math.PI/180, x=Math.sin((c-a)*r/2)**
 async function fetchSnotel(pt, all){
   const near = all.map(s=>({...s, mi:distMi(pt.lat,pt.lon,s.lat,s.lon)})).sort((a,b)=>a.mi-b.mi).slice(0,3);
   const end = localDate(Date.now()), begin = localDate(Date.now()-365*864e5);
-  const data = await getJSON(`${AWDB}/data?stationTriplets=${near.map(s=>s.id).join(',')}&elements=WTEQ,SNWD&duration=DAILY&beginDate=${begin}&endDate=${end}&centralTendencyType=MEDIAN`);
+  const data = await getJSONRetry(`${AWDB}/data?stationTriplets=${near.map(s=>s.id).join(',')}&elements=WTEQ,SNWD&duration=DAILY&beginDate=${begin}&endDate=${end}&centralTendencyType=MEDIAN`);
   for(const s of near){
     const rec = data.find(d=>d.stationTriplet===s.id);
     for(const el of (rec?.data||[])) s[el.stationElement.elementCode] = el.values;
@@ -831,7 +933,392 @@ $('#img').addEventListener('click', () => { if(!state.R) return; const a = docum
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => state.R && render());
 
 try { const saved = localStorage.getItem('pf-loc'); const l = LOCS.find(x=>x.n===saved); if(l) state.loc = l; } catch(e){}
-fillSelect(); initMap(); load();
+// ======================= SUMMIT WINDOW =======================
+const PEAK_LOCS = LOCS.filter(l => l.g !== 'Ski areas');
+const SW = { loc: PEAK_LOCS.find(l => l.n === 'Quandary Peak') || PEAK_LOCS[0], dateIdx: 0, pace: 1, dist: null, gain: null, data: null };
+const fmtClock = h => { if(h==null || !isFinite(h)) return '–'; let m = Math.round(h*60); m = ((m % 1440) + 1440) % 1440; const H = Math.floor(m/60), M = m % 60; return `${(H % 12) || 12}:${String(M).padStart(2,'0')} ${H < 12 ? 'AM' : 'PM'}`; };
+const hourOf = t => +t.slice(11,13);
+const decOf = iso => iso ? (+iso.slice(11,13)) + (+iso.slice(14,16))/60 : null;
+const floorQ = h => Math.floor(h*4)/4;
+const NWS_THUNDER = { slight_chance:15, isolated:20, chance:35, scattered:40, likely:65, numerous:75, occasional:75, definitely:85, periods:75, frequent:85 };
+
+function routeEst(loc){
+  const [bl,bo,bf] = loc.base, [tl,to,tf] = loc.top;
+  const d = distMi(bl,bo,tl,to);
+  return { dist: Math.max(3, Math.round(d*2*1.45*2)/2), gain: Math.max(500, Math.round((tf-bf)*1.08/50)*50) };
+}
+function nwsHourly(series, fn){
+  const out = {};
+  for(const v of (series?.values || [])){
+    const [start, dur] = v.validTime.split('/'), hrs = parseDurH(dur), t0 = Date.parse(start);
+    for(let h=0; h<hrs; h++){
+      const ms = t0 + h*36e5;
+      const key = localDate(ms) + 'T' + new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',hourCycle:'h23'}).format(ms) + ':00';
+      out[key] = fn(v.value);
+    }
+  }
+  return out;
+}
+let caicCache = null;
+async function fetchCAIC(){
+  if(caicCache) return caicCache;
+  caicCache = await getJSON('https://api.avalanche.org/v2/public/products/map-layer/CAIC');
+  return caicCache;
+}
+function inRing(lon, lat, ring){ let c = false; for(let i=0, j=ring.length-1; i<ring.length; j=i++){ const [xi,yi]=ring[i],[xj,yj]=ring[j]; if(((yi>lat)!==(yj>lat)) && lon < (xj-xi)*(lat-yi)/(yj-yi)+xi) c=!c; } return c; }
+function inGeom(lon, lat, g){
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+  return polys.some(poly => inRing(lon, lat, poly[0]) && !poly.slice(1).some(h => inRing(lon, lat, h)));
+}
+
+async function loadSummit(){
+  const loc = SW.loc, B = bands(loc), pts = [B.summit, B.base];
+  $('#sStatus').textContent = `Loading ${loc.n}: 6 models, NWS thunderstorm forecast, CAIC…`; $('#sStatus').className = 'status';
+  const p = new URLSearchParams({
+    latitude: pts.map(p=>p.lat.toFixed(4)).join(','), longitude: pts.map(p=>p.lon.toFixed(4)).join(','),
+    elevation: pts.map(p=>(p.ft*0.3048).toFixed(0)).join(','),
+    hourly: 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,precipitation,cape,weather_code,cloud_cover',
+    daily: 'sunrise,sunset', models: MODELS.map(m=>m.id).join(','), forecast_days: 8, timezone: TZ,
+    temperature_unit:'fahrenheit', wind_speed_unit:'mph', precipitation_unit:'inch',
+  });
+  const [om, grid, caic] = await Promise.allSettled([
+    getJSON('https://api.open-meteo.com/v1/forecast?' + p),
+    (async () => { const pt = await getJSON(`https://api.weather.gov/points/${B.summit.lat.toFixed(4)},${B.summit.lon.toFixed(4)}`); return getJSON(pt.properties.forecastGridData); })(),
+    fetchCAIC(),
+  ]);
+  if(SW.loc !== loc) return;   // user switched peaks mid-load
+  if(om.status !== 'fulfilled'){ $('#sStatus').textContent = 'Could not load model data: ' + om.reason.message; $('#sStatus').className = 'status err'; return; }
+  const [rs, rb] = om.value;
+  const summarize = (r) => {
+    const H = r.hourly, time = H.time, ids = MODELS.map(m=>m.id).filter(id => (H[`temperature_2m_${id}`]||[]).some(v=>v!=null));
+    const g = (v, id) => H[`${v}_${id}`] || [];
+    const med = v => time.map((_,k) => median(ids.map(id => g(v,id)[k])));
+    const snow = time.map((_,k) => median(ids.map(id => { const P=g('precipitation',id)[k], T=g('temperature_2m',id)[k], RH=g('relative_humidity_2m',id)[k]; return P==null||T==null ? null : P*snowFrac(T,RH)*slr(T); })));
+    const signal = time.map((_,k) => { let n=0, s=0; for(const id of ids){ const wc=g('weather_code',id)[k], cape=g('cape',id)[k], P=g('precipitation',id)[k]; if(wc==null) continue; n++; if(wc>=95 || (cape!=null && cape>=250 && (P||0)>=0.01)) s++; } return n ? s/n : null; });
+    return { time, ids, T:med('temperature_2m'), AT:med('apparent_temperature'), wind:med('wind_speed_10m'), gust:med('wind_gusts_10m'),
+      P: time.map((_,k)=>mean(ids.map(id=>g('precipitation',id)[k]))), snow, cloud:med('cloud_cover'), signal,
+      days: r.daily.time, rise: r.daily.time.map((_,i) => ids.map(id => r.daily[`sunrise_${id}`]?.[i]).find(v => v)), set: r.daily.time.map((_,i) => ids.map(id => r.daily[`sunset_${id}`]?.[i]).find(v => v)) };
+  };
+  const S = summarize(rs), TH = summarize(rb);
+  let nwsT = {}, nwsPoP = {}, nwsOk = false;
+  if(grid.status === 'fulfilled'){
+    const gp = grid.value.properties; nwsOk = true;
+    nwsT = nwsHourly(gp.weather, val => Math.max(0, ...(val||[]).filter(w => w.weather === 'thunderstorms').map(w => NWS_THUNDER[w.coverage] ?? 30)));
+    nwsPoP = nwsHourly(gp.probabilityOfPrecipitation, v => v);
+  }
+  S.nwsT = S.time.map(t => nwsT[t] ?? null);
+  S.risk = S.time.map((t,k) => { const m = S.signal[k]==null ? 0 : S.signal[k]*90, n = S.nwsT[k] ?? 0; return Math.round(Math.max(m, n)); });
+  let avy = null;
+  if(caic.status === 'fulfilled'){
+    const f = caic.value.features.find(f => inGeom(B.summit.lon, B.summit.lat, f.geometry));
+    avy = f ? f.properties : { none: true };
+  }
+  SW.data = { S, TH, B, avy, nwsOk, fetched: new Date() };
+  $('#sStatus').textContent = `Updated ${SW.data.fetched.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})} · models: ${S.ids.map(id=>MODELS.find(m=>m.id===id).name).join(', ')}` + (nwsOk ? ' + NWS' : ' · ⚠ NWS unavailable') + (avy ? '' : ' · ⚠ CAIC unavailable');
+  renderSummitDates(); renderSummit();
+}
+
+function renderSummitDates(){
+  const days = SW.data.S.days.slice(0, 7);
+  $('#sDate').innerHTML = days.map((d,i) => `<button data-i="${i}" class="${i===SW.dateIdx?'on':''}">${i===0?'Today':dayShort(d)}</button>`).join('');
+}
+
+function summitPlan(){
+  const { S, TH } = SW.data, d = S.days[SW.dateIdx];
+  const idx = S.time.map((t,k) => t.startsWith(d) ? k : -1).filter(k => k >= 0);
+  const at = h => idx.find(k => hourOf(S.time[k]) === Math.floor(h));
+  const sunrise = decOf(S.rise[SW.dateIdx]), sunset = decOf(S.set[SW.dateIdx]);
+  const asc = ((SW.dist/2)/2.2 + SW.gain/1400) * SW.pace, desc = asc*0.6, onTop = 0.33;
+  let onset = null, modOnset = null;
+  for(let h=6; h<=19; h++){ const k = at(h); if(k==null) continue; const r = S.risk[k];
+    if(r >= 30 && onset == null) onset = h; if(r >= 15 && modOnset == null) modOnset = h; }
+  const dark = sunset - desc - 1;
+  let turn, turnWhy;
+  if(onset != null){ turn = onset - (0.4*desc + 0.5); turnWhy = `High storm risk from ${fmtClock(onset)}; this gets you below treeline 30 min before it.`; }
+  else if(modOnset != null){ turn = Math.min(modOnset, 13); turnWhy = `Moderate storm risk from ${fmtClock(modOnset)}.`; }
+  else { turn = 13; turnWhy = 'No storm signal, so the standard 1 PM turnaround applies.'; }
+  if(dark < turn){ turn = dark; turnWhy += ' Moved earlier so you get down an hour before sunset.'; }
+  turn = floorQ(turn);
+  const start = floorQ(turn - onTop - asc - 0.25), back = turn + onTop + desc;
+  // conditions around summit time (turnaround ±1.5h) and approach
+  const near = [-1.5,-1,-0.5,0,0.5,1].map(o => at(turn + o)).filter(k => k != null);
+  const gust = Math.max(...nn(near.map(k => S.gust[k])), 0);
+  const wind = Math.max(...nn(near.map(k => S.wind[k])), 0);
+  const chill = Math.min(...nn(near.map(k => S.AT[k])));
+  const temp = median(near.map(k => S.T[k]));
+  const kTurn = at(turn), riskTurn = kTurn != null ? S.risk[kTurn] : 0;
+  const dayK = S.time.map((t,k) => k).filter(k => { const t = S.time[k]; return t.startsWith(d) && hourOf(t) <= Math.ceil(back); });
+  const prevK = S.time.map((t,k)=>k).filter(k => idx.length && k < idx[0] && k >= idx[0]-24);
+  const snowPrev = sum(prevK.map(k => S.snow[k])), snowDay = sum(dayK.map(k => S.snow[k]));
+  const pDay = sum(dayK.map(k => S.P[k]));
+  const thStart = (() => { const k = at(Math.max(0,start)); return k!=null ? TH.T[k] : null; })();
+  // verdict
+  const reasons = []; let level = 0; const bump = (l, msg) => { level = Math.max(level, l); reasons.push([l, msg]); };
+  const info = msg => reasons.push([0, msg, 'ℹ️']);
+  if(riskTurn >= 30) bump(2, `High thunderstorm risk (${riskTurn}%) at turnaround time`);
+  else if(riskTurn >= 15) bump(1, `Moderate thunderstorm risk (${riskTurn}%) at turnaround time`);
+  if(onset != null) info(`Storms likely from ${fmtClock(onset)}. The plan has you below treeline before then, so turn around early if clouds build.`);
+  else if(modOnset != null) info(`Storms possible from ${fmtClock(modOnset)}. Watch for building clouds.`);
+  if(onset != null && onset <= 9) bump(2, `Storms likely by ${fmtClock(onset)}, too early in the day to summit and descend safely`);
+  else if(start < 3) bump(start < 1 ? 2 : 1, `Needs a ${fmtClock(start)} start to beat ${onset!=null?'storms':'darkness'}`);
+  if(gust > 55) bump(2, `Summit gusts to ${Math.round(gust)} mph`); else if(gust > 40) bump(1, `Summit gusts to ${Math.round(gust)} mph`);
+  if(chill < -20) bump(2, `Wind chill ${Math.round(chill)}°F on top`); else if(chill < 0) bump(1, `Wind chill ${Math.round(chill)}°F on top`);
+  const newSnow = snowPrev + snowDay;
+  if(newSnow > 8) bump(2, `${Math.round(newSnow)}" of new snow forecast`); else if(newSnow >= 3) bump(1, `${Math.round(newSnow)}" of new snow forecast (trail-breaking, slick rock)`);
+  const avy = SW.data.avy;
+  if(avy && !avy.none && avy.danger_level >= 4) bump(2, `CAIC avalanche danger ${avy.danger} (${avy.danger_level}/5)`);
+  else if(avy && !avy.none && avy.danger_level === 3) bump(1, `CAIC avalanche danger Considerable (3/5); avoid avalanche terrain`);
+  if(pDay > 0.15 && newSnow < 3 && !reasons.some(r=>r[1].includes('thunder'))) bump(1, `Wet day: ${pDay.toFixed(2)}" of precip forecast`);
+  if(!reasons.some(r => r[0] > 0)) reasons.unshift([0, 'No storm, wind, cold or new-snow red flags for your planned window']);
+  reasons.sort((a,b) => b[0] - a[0]);
+  return { d, idx, at, sunrise, sunset, asc, desc, onset, modOnset, turn, turnWhy, start, back, gust, wind, chill, temp, riskTurn, snowPrev, snowDay, newSnow, pDay, thStart, level, reasons };
+}
+
+function renderSummit(){
+  if(!SW.data) return;
+  const P = summitPlan(), { S, B } = SW.data, L = SW.loc;
+  SW.plan = P;
+  const V = [['go','✅','GO'],['marginal','⚠️','MARGINAL'],['nogo','⛔','NO-GO']][P.level];
+  $('#sVerdict').className = 'card verdict ' + V[0];
+  $('#sVerdict').innerHTML = `<div class="muted">${L.n} · ${fmtFt(B.summit.ft)} · ${dayLabel(P.d)}</div>
+    <div class="vbig">${V[1]} ${V[2]}</div>
+    <ul>${P.reasons.map(r => `<li>${r[2] || ['🟢','🟡','🔴'][r[0]]} ${r[1]}</li>`).join('')}</ul>`;
+  const today = P.d === localDate(Date.now());
+  const nowH = today ? (() => { const n = new Date(new Date().toLocaleString('en-US',{timeZone:TZ})); return n.getHours()+n.getMinutes()/60; })() : null;
+  $('#sPlan').innerHTML = `<h2>Your plan</h2>
+    <dl class="plan">
+      <dt>Leave trailhead</dt><dd>${fmtClock(P.start)}${P.start < P.sunrise ? ` <span class="muted" style="font-weight:400">(${Math.round((P.sunrise-P.start)*60)} min of headlamp)</span>` : ''}</dd>
+      <dt>Turnaround by</dt><dd>${fmtClock(P.turn)}</dd>
+      <dt>Back at car</dt><dd>~${fmtClock(P.back)}</dd>
+      <dt>Sunrise / sunset</dt><dd style="font-weight:500">${fmtClock(P.sunrise)} / ${fmtClock(P.sunset)}</dd>
+      <dt>Hiking time</dt><dd style="font-weight:500">${P.asc.toFixed(1)} h up, ${P.desc.toFixed(1)} h down</dd>
+      <dt>On top</dt><dd style="font-weight:500">${degStr(P.temp)}F, feels ${degStr(P.chill)}F · wind ${Math.round(P.wind)}, gusts ${Math.round(P.gust)} mph</dd>
+      <dt>Trailhead at start</dt><dd style="font-weight:500">${degStr(P.thStart)}F at ${fmtFt(B.base.ft)}${L.thn ? ` (${L.thn})` : ''}</dd>
+    </dl>
+    <div class="note">${P.turnWhy}${today && nowH > P.start ? ' <b>Today\'s recommended start has already passed.</b>' : ''}</div>`;
+  const a = SW.data.avy;
+  $('#sAvy').innerHTML = `<h2>Avalanche (CAIC)</h2>` + (!a ? '<div class="note">CAIC data unavailable right now.</div>'
+    : a.none ? '<div class="note">This peak is outside CAIC\'s mapped forecast zones.</div>'
+    : (a.off_season || a.danger_level < 1) ? `<div><b>No rating issued</b> <span class="muted">(${a.off_season ? 'off season' : 'not yet rated'})</span></div><div class="note">Early- and late-season snow can still slide. Check <a href="${a.link}" target="_blank" rel="noopener">CAIC</a> before going into avalanche terrain.</div>`
+    : `<div style="display:flex;gap:10px;align-items:center"><span style="width:14px;height:14px;border-radius:3px;background:${a.color}"></span><b>${a.danger[0].toUpperCase()+a.danger.slice(1)} (${a.danger_level}/5)</b></div>
+       <div class="note">${a.travel_advice || ''} This rating covers today's zone-wide forecast, not your exact route or date. <a href="${a.link}" target="_blank" rel="noopener">Full CAIC forecast →</a></div>`);
+  // hour table 3a..8p
+  const hrs = []; for(let h=3; h<=20; h++){ const k = P.at(h); if(k!=null) hrs.push([h,k]); }
+  const inPlan = h => h >= Math.floor(P.start) && h <= P.back;
+  const cell = (h, html) => `<td class="${inPlan(h)?'on':''} ${Math.floor(P.turn)===h?'turn':''}">${html}</td>`;
+  const rk = r => `<span class="rk ${r>=30?'h':r>=15?'m':'l'}">${r}%</span>`;
+  $('#sHours').innerHTML = `<thead><tr><th>Summit</th>${hrs.map(([h])=>`<th class="${inPlan(h)?'on':''} ${Math.floor(P.turn)===h?'turn':''}">${fmtClock(h).replace(':00','').replace(' ','').toLowerCase()}</th>`).join('')}</tr></thead><tbody>
+    <tr><td>⚡ Storm risk</td>${hrs.map(([h,k]) => cell(h, rk(S.risk[k]))).join('')}</tr>
+    <tr><td>🌡 Temp °F</td>${hrs.map(([h,k]) => cell(h, Math.round(S.T[k]))).join('')}</tr>
+    <tr><td>🥶 Feels like</td>${hrs.map(([h,k]) => cell(h, Math.round(S.AT[k]))).join('')}</tr>
+    <tr><td>💨 Gust mph</td>${hrs.map(([h,k]) => cell(h, Math.round(S.gust[k]))).join('')}</tr>
+    <tr><td>❄️ Snow in</td>${hrs.map(([h,k]) => cell(h, S.snow[k] >= 0.05 ? S.snow[k].toFixed(1) : '·')).join('')}</tr>
+    <tr><td>☁️ Cloud %</td>${hrs.map(([h,k]) => cell(h, Math.round(S.cloud[k]))).join('')}</tr></tbody>`;
+  // charts
+  const labels = hrs.map(([h]) => fmtClock(h).replace(':00','').replace(' ','').toLowerCase());
+  const o1 = baseOpts('% risk', { y: { beginAtZero: true, suggestedMax: 60 } });
+  o1.plugins.tooltip.callbacks = { label: c => { const r = c.raw; return ` Storm risk ${r}% (${r>=30?'High':r>=15?'Moderate':'Low'})`; } };
+  mk('cStorm', { type:'bar', data:{ labels, datasets:[{ label:'Storm risk', data: hrs.map(([h,k]) => S.risk[k]),
+    backgroundColor: hrs.map(([h,k]) => S.risk[k]>=30 ? '#e34948' : S.risk[k]>=15 ? '#eda100' : '#1baf7a'), borderRadius:{topLeft:4,topRight:4}, borderSkipped:'bottom', maxBarThickness:28 }] }, options:o1 });
+  const line = (label, data, c) => ({ label, data, borderColor:c, backgroundColor:c, borderWidth:2, pointRadius:0, pointHoverRadius:4, tension:.3 });
+  const o2 = baseOpts('mph', { y: { beginAtZero: true } });
+  mk('cSWind', { type:'line', data:{ labels, datasets:[ line('Sustained', hrs.map(([h,k])=>S.wind[k]), color('summit')), line('Gusts', hrs.map(([h,k])=>S.gust[k]), color('base')) ] }, options:o2 });
+  const o3 = baseOpts('°F');
+  mk('cSTemp', { type:'line', data:{ labels, datasets:[ line('Air temp', hrs.map(([h,k])=>S.T[k]), color('summit')), line('Feels like', hrs.map(([h,k])=>S.AT[k]), color('base')) ] }, options:o3 });
+  $('#sSummary').textContent = summitSummary(P, V);
+}
+
+function summitSummary(P, V){
+  const L = SW.loc, B = SW.data.B, a = SW.data.avy;
+  const storm = P.onset != null ? `Storms likely from ${fmtClock(P.onset)}` : P.modOnset != null ? `Storms possible from ${fmtClock(P.modOnset)}` : 'Low storm risk all day';
+  const lines = [
+    `⛰️ ${L.n} (${fmtFt(B.summit.ft)}) · ${dayLabel(P.d)}`,
+    `${V[1]} ${V[2]}`,
+    '',
+    `🚗 Leave trailhead: ${fmtClock(P.start)}${P.start < P.sunrise ? ' (headlamp)' : ''}`,
+    `🏔 Turnaround by: ${fmtClock(P.turn)}`,
+    `🏁 Back at car: ~${fmtClock(P.back)}`,
+    '',
+    `⚡ ${storm}`,
+    `🌡 Summit ${degStr(P.temp)}F, feels like ${degStr(P.chill)}F · gusts to ${Math.round(P.gust)} mph`,
+  ];
+  if(P.newSnow >= 0.5) lines.push(`❄️ New snow: ${snowStr(P.newSnow)}`);
+  if(a && !a.none && a.danger_level >= 1 && !a.off_season) lines.push(`🏂 CAIC avalanche danger: ${a.danger} (${a.danger_level}/5)`);
+  lines.push(`🌅 Sunrise ${fmtClock(P.sunrise)} · sunset ${fmtClock(P.sunset)}`);
+  if(P.level > 0) { lines.push(''); P.reasons.filter(r=>r[0]>0).forEach(r => lines.push(`${['','🟡','🔴'][r[0]]} ${r[1]}`)); }
+  lines.push('', `Plan: ${SW.dist} mi RT / ${SW.gain.toLocaleString()} ft gain, ${['','average','relaxed','fast'][SW.pace===1?1:SW.pace>1?2:3]} pace. 6-model consensus + NWS.`);
+  if(location.protocol.startsWith('http') && !/localhost|127\.0\.0\.1/.test(location.host)) lines.push(`${location.origin}${location.pathname}#summit`);
+  return lines.join('\n');
+}
+
+function fillPeakSelect(){
+  const sel = $('#sPeak'); sel.innerHTML = ''; const groups = {};
+  PEAK_LOCS.forEach((l,i) => { const gl = `${l.g} · ${l.r}`; (groups[gl] ||= document.createElement('optgroup')).label = gl; const o = document.createElement('option'); o.value = i; o.textContent = `${l.n} (${fmtFt(l.top[2])})`; groups[gl].append(o); });
+  Object.values(groups).forEach(g => sel.append(g));
+  sel.value = PEAK_LOCS.indexOf(SW.loc);
+}
+function setSummitPeak(loc){
+  SW.loc = loc; const r = routeEst(loc); SW.dist = r.dist; SW.gain = r.gain;
+  $('#sDist').value = SW.dist; $('#sGain').value = SW.gain;
+  $('#sRouteNote').textContent = `Estimated from trailhead${loc.thn ? ' (' + loc.thn + ')' : ''}; edit to match your route.`;
+  try { localStorage.setItem('pf-peak', loc.n); } catch(e){}
+  loadSummit();
+}
+$('#sPeak').addEventListener('change', e => setSummitPeak(PEAK_LOCS[+e.target.value]));
+$('#sDate').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; SW.dateIdx = +b.dataset.i; renderSummitDates(); renderSummit(); });
+$('#sPace').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; SW.pace = +b.dataset.p; document.querySelectorAll('#sPace button').forEach(x => x.classList.toggle('on', x===b)); renderSummit(); });
+$('#sDist').addEventListener('change', e => { SW.dist = Math.max(1, +e.target.value || SW.dist); $('#sRouteNote').textContent = 'Using your route numbers.'; renderSummit(); });
+$('#sGain').addEventListener('change', e => { SW.gain = Math.max(100, +e.target.value || SW.gain); $('#sRouteNote').textContent = 'Using your route numbers.'; renderSummit(); });
+$('#sCopy').addEventListener('click', () => copyText($('#sSummary').textContent, '#sCopied'));
+$('#sShare').addEventListener('click', () => shareText($('#sSummary').textContent, '#sCopied'));
+
+// ======================= SKI SEASON =======================
+const SKI = LOCS.filter(l => l.g === 'Ski areas');
+const SK = { rows: null, sort: 'f7', dir: -1, sel: null, loaded: false };
+async function copyText(text, out){ try { await navigator.clipboard.writeText(text); $(out).textContent = 'Copied ✓'; } catch(e){ $(out).textContent = 'Select the text and copy manually'; } setTimeout(() => $(out).textContent = '', 2500); }
+async function shareText(text, out){ if(!navigator.share){ copyText(text, out); return; } try { await navigator.share({ text }); } catch(e){} }
+
+async function loadSki(){
+  SK.loaded = true;
+  const st = $('#kStatus'); st.textContent = `Loading ${SKI.length} resorts: 6 models plus SNOTEL…`; st.className = 'status';
+  try { stationsCache = stationsCache || await snotelStations(); } catch(e){ st.textContent = 'Could not load SNOTEL station list: ' + e.message; st.className = 'status err'; }
+  const mids = SKI.map(l => bands(l).mid);
+  const near = mids.map(p => stationsCache ? stationsCache.map(s => ({...s, mi: distMi(p.lat,p.lon,s.lat,s.lon)})).sort((a,b) => a.mi-b.mi)[0] : null);
+  const now = new Date(), y = now.getMonth() >= 9 ? now.getFullYear() : now.getFullYear() - 1;   // water year starts Oct 1
+  SK.wy = y;
+  const p = new URLSearchParams({
+    latitude: mids.map(p=>p.lat.toFixed(4)).join(','), longitude: mids.map(p=>p.lon.toFixed(4)).join(','),
+    elevation: mids.map(p=>(p.ft*0.3048).toFixed(0)).join(','),
+    hourly: 'temperature_2m,relative_humidity_2m,precipitation', models: MODELS.map(m=>m.id).join(','),
+    forecast_days: 8, timezone: TZ, temperature_unit:'fahrenheit', precipitation_unit:'inch',
+  });
+  const ids = [...new Set(near.filter(Boolean).map(s => s.id))];
+  const [om, aw] = await Promise.allSettled([
+    getJSON('https://api.open-meteo.com/v1/forecast?' + p),
+    ids.length ? (async () => {
+      const chunks = []; for(let i=0; i<ids.length; i+=5) chunks.push(ids.slice(i, i+5));
+      const parts = await Promise.all(chunks.map(c => getJSONRetry(`${AWDB}/data?stationTriplets=${c.join(',')}&elements=WTEQ,SNWD&duration=DAILY&beginDate=${y-1}-10-01&endDate=${localDate(Date.now())}&centralTendencyType=MEDIAN`)));
+      return parts.flat();
+    })() : Promise.reject(new Error('no stations')),
+  ]);
+  const nowKey = localDate(Date.now()) + 'T' + new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',hourCycle:'h23'}).format(Date.now()) + ':00';
+  const sno = {};
+  if(aw.status === 'fulfilled') for(const rec of aw.value){ const o = {}; for(const el of rec.data) o[el.stationElement.elementCode] = el.values; sno[rec.stationTriplet] = o; }
+  SK.rows = SKI.map((l, i) => {
+    const row = { loc: l, mid: mids[i], st: near[i] };
+    if(om.status === 'fulfilled'){
+      const H = om.value[i].hourly, time = H.time, k0 = Math.max(0, time.indexOf(nowKey));
+      const mids_ = MODELS.map(m => m.id).filter(id => (H[`temperature_2m_${id}`]||[]).some(v => v!=null));
+      const per = id => { const T = H[`temperature_2m_${id}`], RH = H[`relative_humidity_2m_${id}`], P = H[`precipitation_${id}`];
+        return time.map((_,k) => P[k]==null || T[k]==null ? null : P[k]*snowFrac(T[k], RH[k])*slr(T[k])); };
+      const snowBy = Object.fromEntries(mids_.map(id => [id, per(id)]));
+      const win = n => { const v = mids_.filter(id => snowBy[id].slice(k0, k0+n).filter(x => x!=null).length >= n-1).map(id => sum(snowBy[id].slice(k0, k0+n)));
+        return v.length ? { med: median(v), lo: Math.min(...v), hi: Math.max(...v), n: v.length } : null; };
+      row.f24 = win(24); row.f72 = win(72); row.f7 = win(168);
+      // daily consensus for the next 7 days (for the per-resort chart)
+      const days = [...new Set(time.slice(k0).map(t => t.slice(0,10)))].slice(0, 7);
+      row.daily = days.map(d => { const ks = time.map((t,k) => t.startsWith(d) && k >= k0 ? k : -1).filter(k => k >= 0);
+        const v = mids_.filter(id => ks.every(k => snowBy[id][k] != null)).map(id => sum(ks.map(k => snowBy[id][k]))); return { d, med: median(v), lo: v.length ? Math.min(...v) : null, hi: v.length ? Math.max(...v) : null }; });
+    }
+    const s = row.st && sno[row.st.id];
+    if(s){
+      const W = s.WTEQ || [], D = (s.SNWD || []).filter(v => v.value != null);
+      const last = arr => { for(let j=arr.length-1; j>=0; j--) if(arr[j].value != null) return arr[j]; return null; };
+      const sw = last(W), dp = D[D.length-1];
+      const back = n => D.length > n ? dp.value - D[D.length-1-n].value : null;
+      row.swe = sw?.value ?? null; row.med = sw?.median ?? null; row.asof = sw?.date || dp?.date;
+      row.pct = row.med != null && row.med >= 0.5 ? Math.round(100 * row.swe / row.med) : null;
+      row.depth = dp?.value ?? null; row.d24 = back(1); row.d72 = back(3); row.d7 = back(7);
+      row.W = W;
+    }
+    return row;
+  });
+  const warn = [om.status !== 'fulfilled' && 'forecast unavailable', aw.status !== 'fulfilled' && 'SNOTEL unavailable'].filter(Boolean);
+  st.textContent = `Updated ${new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})} · ${SKI.length} resorts · ${MODELS.length}-model consensus + SNOTEL` + (warn.length ? ' · ⚠ ' + warn.join(', ') : '');
+  st.className = 'status' + (warn.length ? ' err' : '');
+  if(!SK.sel) SK.sel = SK.rows.find(r => r.loc === state.loc) || SK.rows[0];
+  renderSki();
+}
+
+const sortVal = (r, k) => ({ name: r.loc.n, f24: r.f24?.med, f72: r.f72?.med, f7: r.f7?.med, depth: r.depth, d72: r.d72, d7: r.d7, swe: r.swe, pct: r.pct })[k];
+function renderSki(){
+  const rows = SK.rows;
+  // powder watch
+  const max72 = Math.max(0, ...rows.map(r => r.f72?.med || 0));
+  const key = max72 >= 1 ? 'f72' : 'f7';
+  $('#kTopTitle').textContent = key === 'f72' ? 'Powder watch: most snow in the next 72 hours (mid-mountain)' : 'Powder watch: quiet next 72 hours, so here are the most snow in the next 7 days (mid-mountain)';
+  const top = [...rows].filter(r => r[key]).sort((a,b) => b[key].med - a[key].med).slice(0, 3);
+  $('#kTop').innerHTML = top.map((r,i) => `<div class="card kcard"><h3>#${i+1} · ${r.loc.n}</h3><div class="v">${snowStr(r[key].med)}</div>
+    <div class="note">range ${snowRange(r[key].lo, r[key].hi)} · next 24 h ${snowStr(r.f24?.med)} · 72 h ${snowStr(r.f72?.med)} · 7 days ${snowStr(r.f7?.med)}</div></div>`).join('')
+    || '<div class="note">Forecast unavailable.</div>';
+  // table
+  const cols = [['name','Resort'],['f24','Next 24h'],['f72','Next 72h'],['f7','Next 7 days'],['depth','Depth now'],['d72','72h depth Δ'],['d7','7d depth Δ'],['swe','SWE'],['pct','% of median'],['st','SNOTEL station']];
+  const sorted = [...rows].sort((a,b) => { const x = sortVal(a, SK.sort), y = sortVal(b, SK.sort); if(x == null) return 1; if(y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * SK.dir; });
+  const fc = f => f ? `${snowStr(f.med)} <span class="muted">(${snowRange(f.lo, f.hi)})</span>` : '–';
+  const dl = v => v == null ? '–' : `${v > 0 ? '+' : ''}${v}"`;
+  $('#kTable').innerHTML = `<thead><tr>${cols.map(([k,t]) => `<th data-k="${k}" class="${SK.sort===k?'sorted':''}">${t}</th>`).join('')}</tr></thead><tbody>` +
+    sorted.map(r => `<tr data-n="${r.loc.n}" class="${SK.sel===r?'sel':''}"><td>${r.loc.n}</td><td>${r.f24 ? snowStr(r.f24.med) : '–'}</td><td>${fc(r.f72)}</td><td>${fc(r.f7)}</td>
+      <td>${r.depth == null ? '–' : r.depth + '"'}</td><td>${dl(r.d72)}</td><td>${dl(r.d7)}</td><td>${r.swe == null ? '–' : r.swe.toFixed(1) + '"'}</td>
+      <td>${r.pct == null ? '<span class="muted">' + (r.med != null ? 'too early' : r.swe != null ? 'no median' : '–') + '</span>' : r.pct + '%'}</td>
+      <td class="muted">${r.st ? `${r.st.name} · ${fmtFt(r.st.ft)} · ${r.st.mi.toFixed(1)} mi` : '–'}</td></tr>`).join('') + '</tbody>';
+  // % of median chart (one bar per station that has a meaningful median)
+  const pr = rows.filter(r => r.pct != null).sort((a,b) => b.pct - a.pct);
+  $('#kPctNote').textContent = !rows.some(r => r.W) ? 'SNOTEL data is unavailable right now (USDA server). Reload in a minute.' : pr.length ? `Station median SWE for this date is below 0.5" at ${rows.length - pr.length} resort(s); percentages that early are misleading, so those are left out. 100% = normal for the date.` : 'Too early in the season: median SWE for this date is near zero, so % of median isn\'t meaningful yet. Check back once the snowpack builds.';
+  const o = baseOpts('% of median', { y: {}, root: { indexAxis: 'y' } });
+  o.indexAxis = 'y'; o.scales.x = { beginAtZero: true, suggestedMax: 120, grid: { color: cssv('--line') }, ticks: { color: cssv('--text-2'), callback: v => v + '%' } };
+  o.scales.y = { grid: { display: false }, ticks: { color: cssv('--text-2'), font: { size: 11 } } };
+  o.plugins.tooltip.callbacks = { label: c => { const r = pr[c.dataIndex]; return ` ${r.pct}% of median (${r.swe.toFixed(1)}" vs ${r.med.toFixed(1)}" SWE at ${r.st.name})`; } };
+  const ref100 = { id: 'ref100', afterDatasetsDraw(ch){ const x = ch.scales.x, a = ch.chartArea, c = ch.ctx; if(!x || x.max < 100) return; const px = x.getPixelForValue(100);
+    c.save(); c.strokeStyle = cssv('--text-2'); c.setLineDash([4,4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(px, a.top); c.lineTo(px, a.bottom); c.stroke();
+    c.setLineDash([]); c.fillStyle = cssv('--text-2'); c.font = '11px sans-serif'; c.fillText('normal', px + 4, a.top + 10); c.restore(); } };
+  mk('cPct', { type: 'bar', plugins: [ref100], data: { labels: pr.map(r => r.loc.n), datasets: [
+    { label: '% of median', data: pr.map(r => r.pct), backgroundColor: color('summit'), borderRadius: { topRight: 4, bottomRight: 4 }, borderSkipped: 'left', maxBarThickness: 16 } ] }, options: o });
+  renderSkiSel();
+}
+function renderSkiSel(){
+  const r = SK.sel; if(!r) return;
+  $('#kSelTitle').textContent = `Season snowpack · ${r.loc.n}`;
+  document.querySelectorAll('#kTable tbody tr').forEach(tr => tr.classList.toggle('sel', tr.dataset.n === r.loc.n));
+  const W = r.W || [], y = SK.wy;
+  const start = new Date(`${y}-10-01T12:00:00`), labels = [], cur = [], prev = [], med = [];
+  const byDate = Object.fromEntries(W.map(v => [v.date, v]));
+  for(let i = 0; i < 365; i++){
+    const d = new Date(start.getTime() + i*864e5), ds = d.toISOString().slice(0,10);
+    const pd = new Date(d.getTime()); pd.setFullYear(pd.getFullYear() - 1); const ps = pd.toISOString().slice(0,10);
+    labels.push(ds); cur.push(byDate[ds]?.value ?? null); prev.push(byDate[ps]?.value ?? null); med.push(byDate[ds]?.median ?? byDate[ps]?.median ?? null);
+  }
+  const o = baseOpts('SWE, inches', { y: { beginAtZero: true } });
+  o.scales.x.ticks.callback = (v,i) => labels[i].endsWith('-01') ? new Date(labels[i]+'T12:00').toLocaleDateString('en-US',{month:'short'}) : null;
+  o.plugins.tooltip.callbacks = { title: it => dayLabel(labels[it[0].dataIndex]), label: c => ` ${c.dataset.label}: ${c.raw == null ? '–' : c.raw.toFixed(1) + '"'}` };
+  const ln = (label, data, c, extra={}) => ({ label, data, borderColor: c, backgroundColor: c, borderWidth: 2, pointRadius: 0, pointHoverRadius: 3, spanGaps: true, ...extra });
+  mk('cSeason', { type: 'line', data: { labels, datasets: [ ln('This season', cur, color('summit')), ln('Last season', prev, color('base'), { borderWidth: 1.5 }), ln('Median', med, color('ref'), { borderDash: [4,4], borderWidth: 1.5 }) ] }, options: o });
+  $('#kSelNote').textContent = r.st ? `Measured at ${r.st.name} SNOTEL (${fmtFt(r.st.ft)}, ${r.st.mi.toFixed(1)} mi away), as of ${r.asof ? dayLabel(r.asof) : '–'}. Water year runs Oct 1 to Sep 30.` : '';
+  const D = r.daily || [];
+  const o2 = baseOpts('inches', { y: { beginAtZero: true } });
+  o2.plugins.tooltip.callbacks = { title: it => dayLabel(D[it[0].dataIndex].d), label: c => { const x = D[c.dataIndex]; return ` ${snowStr(x.med)} (models ${snowRange(x.lo ?? 0, x.hi ?? 0)})`; } };
+  mk('cKFc', { type: 'bar', data: { labels: D.map(x => dayShort(x.d)), datasets: [{ label: 'Snow', data: D.map(x => x.med), backgroundColor: color('summit'), borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'bottom', maxBarThickness: 26 }] }, options: o2 });
+}
+$('#kTable').addEventListener('click', e => {
+  const th = e.target.closest('th'); if(th){ const k = th.dataset.k; SK.dir = SK.sort === k ? -SK.dir : (k === 'name' || k === 'st' ? 1 : -1); SK.sort = k === 'st' ? 'name' : k; renderSki(); return; }
+  const tr = e.target.closest('tbody tr'); if(tr){ SK.sel = SK.rows.find(r => r.loc.n === tr.dataset.n); renderSkiSel(); }
+});
+
+// ======================= TABS =======================
+function showTab(name){
+  if(!['forecast','summit','ski'].includes(name)) name = 'forecast';
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  ['forecast','summit','ski'].forEach(t => $('#tab-' + t).hidden = t !== name);
+  if(name === 'forecast'){ if(!state.raw && !state.loading){ state.loading = true; load(); } setTimeout(() => state.map && state.map.invalidateSize(), 50); }
+  if(name === 'summit' && !SW.data && !SW.loading){ SW.loading = true; setSummitPeak(SW.loc); }
+  if(name === 'ski' && !SK.loaded) loadSki();
+  if(location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(b) showTab(b.dataset.tab); });
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+
+// ======================= INIT =======================
+try { const sp = localStorage.getItem('pf-peak'); const l = PEAK_LOCS.find(x => x.n === sp); if(l) SW.loc = l; } catch(e){}
+fillSelect(); fillPeakSelect(); initMap(); showTab(location.hash.slice(1) || 'forecast');
 </script>
 </body>
 </html>
