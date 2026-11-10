@@ -52,10 +52,7 @@ button:hover{filter:brightness(.97)}
 #map{height:330px;border-radius:10px;border:1px solid var(--line)}
 .status{color:var(--text-2);font-size:13px;min-height:20px;margin:4px 0 12px}
 .status.err{color:var(--bad-line)}
-.band{border-left:4px solid var(--c);padding:12px 14px;background:var(--surface);border-radius:10px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .band .lbl{font-weight:600;font-size:13px;color:var(--text-2)}
-.band .big{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:4px 0 2px}
-.band .big span{font-size:14px;font-weight:500;color:var(--text-2)}
 .band .row{display:flex;justify-content:space-between;gap:8px;font-size:13px;border-top:1px dashed var(--line);padding-top:4px;margin-top:4px}
 .band .row b{font-weight:600}
 .pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--text-2)}
@@ -89,10 +86,6 @@ section{margin-top:14px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);width:100%;margin-top:4px}
 .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 14px;font-weight:600;color:var(--text-2)}
 .tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
-.verdict{border-width:2px;margin-bottom:14px}
-.verdict .vbig{font-size:34px;font-weight:800;letter-spacing:-.02em}
-.verdict ul{margin:8px 0 0;padding-left:20px}
-.verdict.go{border-color:#1baf7a}.verdict.marginal{border-color:#eda100}.verdict.nogo{border-color:#e34948}
 .plan{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin:6px 0 0}
 .plan dt{color:var(--text-2)}.plan dd{margin:0;font-weight:700}
 table.hours th,table.hours td{padding:5px 6px;text-align:center}
@@ -101,12 +94,99 @@ table.hours .on{background:var(--surface-2)}
 table.hours .turn{font-weight:800;outline:2px solid var(--accent);outline-offset:-2px}
 .rk{display:inline-block;min-width:34px;border-radius:6px;padding:1px 4px;font-weight:600}
 .rk.l{color:var(--text-2)}.rk.m{background:#eda10033}.rk.h{background:#e3494838}
+/* ---- motion + emphasis layer ---- */
+:root{--ease:cubic-bezier(.16,1,.3,1);--ease-in:cubic-bezier(.7,0,.84,0);--go:#1baf7a;--marg:#eda100;--nogo:#e34948}
+::selection{background:color-mix(in oklab,var(--accent) 38%,transparent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select{accent-color:var(--accent)}
+.tabs{position:relative}
+.tabs button.on{border-bottom-color:transparent}
+.tab-ind{position:absolute;left:0;bottom:-1px;height:3px;width:1px;background:var(--accent);border-radius:2px 2px 0 0;transform-origin:left;transition:transform .42s var(--ease)}
+.loadbar{position:relative;height:2px;overflow:hidden;margin-top:-1px;opacity:0;transition:opacity .2s}
+.loadbar.on{opacity:1}
+.loadbar::after{content:"";position:absolute;inset:0;width:30%;background:var(--accent);border-radius:2px}
+.loadbar.on::after{animation:slide 1.1s var(--ease) infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+.panel{transition:opacity .2s}
+.panel.busy{opacity:.55}
+.panel-in-r{animation:panelR .36s var(--ease) both}.panel-in-l{animation:panelL .36s var(--ease) both}
+@keyframes panelR{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes panelL{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.ico{width:1em;height:1em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* verdict */
+.verdict{position:relative;overflow:hidden;border-width:2px;margin-bottom:14px;border-color:var(--vc);background:color-mix(in oklab,var(--vc) 9%,var(--surface))}
+.verdict.go{--vc:var(--go)}.verdict.marginal{--vc:var(--marg)}.verdict.nogo{--vc:var(--nogo)}
+.verdict .vbig{display:flex;align-items:center;gap:.22em;font-size:clamp(46px,6.4vw,76px);font-weight:850;letter-spacing:-.04em;line-height:.95;margin:6px 0 4px}
+.verdict .vbig .ico{width:.78em;height:.78em;color:var(--vc);stroke-width:2.4}
+.verdict ul{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.verdict li{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4}
+.verdict li .ico{margin-top:2px;font-size:16px}
+.verdict li.l0 .ico{color:var(--go)}.verdict li.l1 .ico{color:var(--marg)}.verdict li.l2 .ico{color:var(--nogo)}.verdict li.info .ico{color:var(--text-2)}
+.verdict.anim::before{content:"";position:absolute;inset:0;background:var(--vc);opacity:.22;pointer-events:none;animation:wipe .8s var(--ease) both}
+.verdict.anim .vbig{animation:stamp .6s var(--ease) .08s both}
+.verdict.anim li{animation:rise .45s var(--ease) both;animation-delay:calc(.32s + var(--i)*55ms)}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}55%{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 0 100%)}}
+@keyframes stamp{from{opacity:0;transform:scale(1.12);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* day bar */
+.daybar{position:relative;height:44px;margin:50px 0 84px;border-radius:8px;background:var(--surface-2)}
+.db-night{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--text) 10%,transparent) 0 2px,transparent 2px 7px);border-radius:inherit}
+.db-risk{position:absolute;top:0;bottom:0}
+.db-risk.m{background:color-mix(in oklab,var(--marg) 40%,transparent)}.db-risk.h{background:color-mix(in oklab,var(--nogo) 55%,transparent)}
+.db-span{position:absolute;top:13px;height:18px;border-radius:9px;background:linear-gradient(90deg,var(--accent) var(--t),color-mix(in oklab,var(--accent) 45%,var(--surface-2)) var(--t));box-shadow:0 2px 8px color-mix(in oklab,var(--accent) 35%,transparent)}
+.db-mk{position:absolute;top:0;bottom:0;width:0}
+.db-mk::before{content:"";position:absolute;left:-1px;top:-6px;bottom:-6px;width:2px;background:var(--text);border-radius:1px}
+.db-mk span{position:absolute;white-space:nowrap;font-size:11px;color:var(--text-2);line-height:1.15;transform:translateX(-50%)}
+.db-mk b{display:block;font-size:15px;color:var(--text);letter-spacing:-.01em}
+.db-mk.below span{top:70px}.db-mk.below::before{bottom:-24px}.db-mk.above span{bottom:52px}
+.db-mk.turn::before{width:3px;left:-1.5px;background:var(--text)}
+.db-mk.turn b{font-size:20px}
+.db-mk.start span{transform:translateX(-12%)}.db-mk.back span{transform:translateX(-88%)}
+.db-storm{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed var(--nogo)}
+.db-ticks{position:absolute;left:0;right:0;top:50px;height:12px;font-size:10px;color:var(--muted);pointer-events:none}
+.db-ticks span{position:absolute;transform:translateX(-50%)}
+.daybar.anim .db-span{animation:draw .75s var(--ease) .35s both}
+.daybar.anim .db-mk{animation:rise .4s var(--ease) both;animation-delay:calc(.45s + var(--i)*.22s)}
+.daybar.anim .db-risk,.daybar.anim .db-storm{animation:fade .5s var(--ease) .1s both}
+@keyframes draw{from{clip-path:inset(0 100% 0 0 round 9px)}to{clip-path:inset(0 0 0 0 round 9px)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+/* range track (shared: forecast bands + powder podium) */
+.rng{position:relative;height:10px;border-radius:5px;background:var(--surface-2);margin:10px 0 4px}
+.rng .sp{position:absolute;top:0;bottom:0;border-radius:5px;background:color-mix(in oklab,var(--c) 40%,transparent);transform-origin:left}
+.rng .md{position:absolute;top:-3px;bottom:-3px;width:4px;margin-left:-2px;border-radius:2px;background:var(--c)}
+.anim .rng .sp{animation:grow .7s var(--ease) both;animation-delay:calc(var(--i,0)*70ms)}
+.anim .rng .md{animation:fade .4s var(--ease) both;animation-delay:calc(.35s + var(--i,0)*70ms)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+/* forecast bands, bolder */
+.band{border:1px solid var(--line);padding:14px 16px;background:var(--surface);border-radius:12px}
+.band .lbl{display:flex;align-items:center;gap:7px}
+.band .lbl::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
+.band .big{font-size:clamp(40px,4.6vw,56px);font-weight:800;letter-spacing:-.04em;line-height:1;margin:8px 0 0;font-variant-numeric:tabular-nums}
+.band .rl{font-size:12px;color:var(--text-2);margin-bottom:8px}
+/* powder podium */
+.kpodium{display:grid;gap:14px;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:760px){.kpodium{grid-template-columns:1fr}}
+.kcard{--c:var(--summit);display:flex;flex-direction:column;justify-content:flex-end}
+.kcard .rank{font-size:12px;font-weight:700;color:var(--text-2)}
+.kcard h3{font-size:16px;color:var(--text);margin:2px 0 0}
+.kcard .v{font-size:clamp(38px,4vw,48px);font-weight:850;letter-spacing:-.04em;line-height:1;margin-top:10px;font-variant-numeric:tabular-nums}
+.kcard.first{background:color-mix(in oklab,var(--summit) 9%,var(--surface));border-color:color-mix(in oklab,var(--summit) 45%,var(--line))}
+.kcard.first h3{font-size:22px;letter-spacing:-.02em}
+.kcard.first .v{font-size:clamp(64px,8vw,104px)}
+.cellbar{position:relative;display:inline-block;min-width:84px;text-align:right;z-index:0}
+.cellbar::before{content:"";position:absolute;right:0;top:50%;height:16px;margin-top:-8px;width:var(--w);border-radius:3px;background:color-mix(in oklab,var(--summit) 26%,transparent);z-index:-1}
+@media (prefers-reduced-motion: reduce){
+  .verdict.anim::before{animation:none;opacity:0}
+  .verdict.anim .vbig,.verdict.anim li,.daybar.anim .db-mk,.panel-in-r,.panel-in-l{animation-name:fade}
+  .daybar.anim .db-span,.anim .rng .sp{animation:fade .3s both}
+  .tab-ind{transition:none}
+  .loadbar.on::after{animation:none;width:100%;opacity:.5}
+}
 table.sortable th{cursor:pointer;user-select:none}
 table.sortable th.sorted::after{content:" ▾"}
 table.sortable tbody tr{cursor:pointer}
 table.sortable tbody tr:hover td{background:var(--surface-2)}
 table.sortable tr.sel td{background:var(--surface-2);font-weight:600}
-.kcard .v{font-size:30px;font-weight:800;letter-spacing:-.02em}
 
 </style>
 </head>
@@ -115,10 +195,11 @@ table.sortable tr.sel td{background:var(--surface-2);font-weight:600}
 <header>
   <h1>Peak Forecast <small>Colorado mountain weather by elevation: multi-model consensus, NWS, SNOTEL and CAIC</small></h1>
   <nav class="tabs" id="tabs" role="tablist">
-    <button data-tab="forecast" class="on" role="tab">Forecast</button><button data-tab="summit" role="tab">Summit Window</button><button data-tab="ski" role="tab">Ski Season</button>
+    <button data-tab="forecast" class="on" role="tab">Forecast</button><button data-tab="summit" role="tab">Summit Window</button><button data-tab="ski" role="tab">Ski Season</button><span class="tab-ind" id="tabInd" aria-hidden="true"></span>
   </nav>
+  <div class="loadbar" id="loadbar" role="progressbar" aria-label="Loading data"></div>
 </header>
-<div id="tab-forecast">
+<div id="tab-forecast" class="panel">
 <div class="controls" style="margin-bottom:6px">
     <input id="find" list="locnames" placeholder="Search peaks & resorts…" aria-label="Search" style="width:200px">
     <datalist id="locnames"></datalist>
@@ -198,7 +279,7 @@ table.sortable tr.sel td{background:var(--surface-2);font-weight:600}
 </section>
 </div><!-- /tab-forecast -->
 
-<div id="tab-summit" hidden>
+<div id="tab-summit" class="panel" hidden>
   <div class="controls" style="margin-bottom:8px">
     <select id="sPeak" aria-label="Peak"></select>
     <div class="seg" id="sDate" role="group" aria-label="Date"></div>
@@ -249,10 +330,10 @@ table.sortable tr.sel td{background:var(--surface-2);font-weight:600}
   </section>
 </div><!-- /tab-summit -->
 
-<div id="tab-ski" hidden>
+<div id="tab-ski" class="panel" hidden>
   <div id="kStatus" class="status"></div>
   <h2 style="margin:4px 0 8px" id="kTopTitle">Powder watch</h2>
-  <div class="grid g3" id="kTop"></div>
+  <div class="kpodium" id="kTop"></div>
   <section class="card">
     <h2>Resort snow report <span class="muted" style="font-weight:400;font-size:12px">· click a column to sort, click a row to see its season</span></h2>
     <div class="tablewrap"><table id="kTable" class="sortable"></table></div>
@@ -438,6 +519,33 @@ const LOCS = [
 const BANDS = ['summit','mid','base'];
 const state = { loc: LOCS[4], days: 7, R: null, tblBand: 'summit', snoIdx: 0 };
 const charts = {};
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const ICON = {
+  go: '<circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/>',
+  marginal: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  nogo: '<path d="M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9z"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+};
+const icon = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+// replay a CSS entrance: remove + reflow + add
+function replay(el, cls='anim'){ if(!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+// count a snow number from its previous value to the new one (continuity when switching mountains)
+const prevSnow = {};
+function countSnow(el, key, target){
+  const from = prevSnow[key] ?? 0; prevSnow[key] = target;
+  if(RM.matches || target < 1 || Math.abs(target - from) < 1){ el.textContent = snowStr(target); return; }
+  const t0 = performance.now(), dur = 700;
+  const step = now => { const p = Math.min(1, (now - t0)/dur), e = 1 - Math.pow(1 - p, 4), v = from + (target - from)*e;
+    el.textContent = p < 1 ? Math.max(0, Math.round(v)) + '"' : snowStr(target); if(p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function rangeTrack(lo, med, hi, max, i=0){
+  const pc = v => (100*clamp(v,0,max)/max).toFixed(2) + '%';
+  return `<div class="rng" style="--i:${i}" role="img" aria-label="Model range ${snowRange(lo,hi)}, best guess ${snowStr(med)}"><div class="sp" style="left:${pc(lo)};width:calc(${pc(hi)} - ${pc(lo)} + 4px)"></div><div class="md" style="left:${pc(med)}"></div></div>`;
+}
+// loading indicator shared by all tabs
+let busyN = 0;
+function busy(d, panel){ busyN = Math.max(0, busyN + d); $('#loadbar').classList.toggle('on', busyN > 0); if(panel) $(panel).classList.toggle('busy', d > 0); }
 
 // ---------- helpers ----------
 const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -658,12 +766,15 @@ function renderAlerts(){
 }
 function renderBands(){
   const box = $('#bands'); box.innerHTML='';
+  const rmax = Math.max(4, ...BANDS.map(k => state.R[k].snowTot.hi)) * 1.08;
   for(const k of BANDS){
     const r = state.R[k], b = state.B[k], t = r.snowTot, conf = confidence(t);
     const his = r.daily.map(d=>d.hi.med), los = r.daily.map(d=>d.lo.med);
     const el = document.createElement('div'); el.className='band'; el.style.setProperty('--c', color(k));
     el.innerHTML = `<div class="lbl">${b.label}${k==='base'&&state.loc.thn?` (${state.loc.thn})`:''} · ${fmtFt(b.ft)}</div>
-      <div class="big">${snowStr(t.med)} <span>snow · range ${snowRange(t.lo,t.hi)}</span></div>
+      <div class="big" data-k="${k}">${snowStr(t.med)}</div>
+      ${rangeTrack(t.lo, t.med, t.hi, rmax, BANDS.indexOf(k))}
+      <div class="rl">snow, best guess · models ${snowRange(t.lo,t.hi)}</div>
       <span class="pill ${conf}">${conf} confidence</span>
       <div class="row"><span>Liquid precip</span><b>${inStr(r.PTot.med)}</b></div>
       <div class="row"><span>Highs</span><b>${degStr(Math.min(...nn(his)))} to ${degStr(Math.max(...nn(his)))}</b></div>
@@ -671,7 +782,9 @@ function renderBands(){
       <div class="row"><span>Avg humidity</span><b>${Math.round(mean(r.daily.map(d=>d.rh.med)))}%</b></div>
       <div class="row"><span>Peak gust</span><b>${Math.round(Math.max(...nn(r.daily.map(d=>d.gust.med))))} mph</b></div>`;
     box.append(el);
+    countSnow(el.querySelector('.big'), 'band-' + k, t.med);
   }
+  replay(box);
   document.querySelectorAll('[data-legend]').forEach(l=>{
     l.innerHTML = BANDS.map(k=>`<span><i style="--c:var(--${k})"></i>${state.B[k].label} ${fmtFt(state.B[k].ft)}</span>`).join('')
       + (l.dataset.extra ? `<span><i style="--c:var(--ref)"></i>${l.dataset.extra}</span>` : '');
@@ -681,7 +794,7 @@ function renderBands(){
 function baseOpts(yTitle, extra={}){
   const tc = cssv('--text-2'), gc = cssv('--line');
   return {
-    responsive:true, maintainAspectRatio:false, animation:false,
+    responsive:true, maintainAspectRatio:false, animation: RM.matches ? false : { duration: 550, easing: 'easeOutQuart' }, transitions:{ resize:{ animation:{ duration:0 } } },
     interaction:{mode:'index', intersect:false},
     plugins:{ legend:{display:false}, tooltip:{ backgroundColor:cssv('--surface'), titleColor:cssv('--text'), bodyColor:cssv('--text'), borderColor:gc, borderWidth:1, padding:10, boxPadding:4 } },
     scales:{
@@ -1074,28 +1187,48 @@ function summitPlan(){
   return { d, idx, at, sunrise, sunset, asc, desc, onset, modOnset, turn, turnWhy, start, back, gust, wind, chill, temp, riskTurn, snowPrev, snowDay, newSnow, pDay, thStart, level, reasons };
 }
 
+function dayBar(P, S){
+  const H0 = 3, H1 = 21, x = h => (100*(clamp(h,H0,H1) - H0)/(H1 - H0)).toFixed(2) + '%';
+  let risk = '';
+  for(let h = H0; h < H1; h++){ const k = P.at(h); if(k == null) continue; const r = S.risk[k];
+    if(r >= 15) risk += `<div class="db-risk ${r >= 30 ? 'h' : 'm'}" style="left:${x(h)};width:${(100/(H1-H0)).toFixed(2)}%"></div>`; }
+  const ticks = [6,9,12,15,18].map(h => `<span style="left:${x(h)}">${fmtClock(h).replace(':00','').replace(' ','').toLowerCase()}</span>`).join('');
+  const mk = (cls, h, label, i, pos) => `<div class="db-mk ${cls} ${pos}" style="left:${x(h)};--i:${i}"><span>${label}<b>${fmtClock(h)}</b></span></div>`;
+  return `<div class="daybar" role="img" aria-label="Leave ${fmtClock(P.start)}, turn around by ${fmtClock(P.turn)}, back about ${fmtClock(P.back)}${P.onset != null ? ', storms likely from ' + fmtClock(P.onset) : ''}">
+      <div class="db-night" style="left:0;width:${x(P.sunrise)}"></div><div class="db-night" style="left:${x(P.sunset)};right:0"></div>
+      ${risk}
+      ${P.onset != null ? `<div class="db-storm" style="left:${x(P.onset)}" title="Storms likely from ${fmtClock(P.onset)}"></div>` : ''}
+      <div class="db-span" style="left:${x(P.start)};width:calc(${x(P.back)} - ${x(P.start)});--t:${(100*(P.turn - P.start)/(P.back - P.start)).toFixed(1)}%" title="Darker: going up. Lighter: heading down."></div>
+      <div class="db-ticks">${ticks}</div>
+      ${mk('start', P.start, 'Leave trailhead', 0, 'below')}${mk('turn', P.turn, 'Turn around by', 1, 'above')}${mk('back', P.back, 'Back at car', 2, 'below')}
+    </div>`;
+}
+
 function renderSummit(){
   if(!SW.data) return;
   const P = summitPlan(), { S, B } = SW.data, L = SW.loc;
   SW.plan = P;
   const V = [['go','✅','GO'],['marginal','⚠️','MARGINAL'],['nogo','⛔','NO-GO']][P.level];
+  const vKey = `${L.n}|${P.d}|${P.level}`;
   $('#sVerdict').className = 'card verdict ' + V[0];
   $('#sVerdict').innerHTML = `<div class="muted">${L.n} · ${fmtFt(B.summit.ft)} · ${dayLabel(P.d)}</div>
-    <div class="vbig">${V[1]} ${V[2]}</div>
-    <ul>${P.reasons.map(r => `<li>${r[2] || ['🟢','🟡','🔴'][r[0]]} ${r[1]}</li>`).join('')}</ul>`;
+    <div class="vbig">${icon(V[0])}<span>${V[2]}</span></div>
+    <ul>${P.reasons.map((r,i) => `<li class="${r[2] ? 'info' : 'l' + r[0]}" style="--i:${i}">${icon(r[2] ? 'info' : ['go','marginal','nogo'][r[0]])}<span>${r[1]}</span></li>`).join('')}</ul>`;
+  if(SW.lastV !== vKey){ replay($('#sVerdict')); SW.lastV = vKey; } else $('#sVerdict').classList.remove('anim');
   const today = P.d === localDate(Date.now());
   const nowH = today ? (() => { const n = new Date(new Date().toLocaleString('en-US',{timeZone:TZ})); return n.getHours()+n.getMinutes()/60; })() : null;
   $('#sPlan').innerHTML = `<h2>Your plan</h2>
+    ${dayBar(P, S)}
     <dl class="plan">
-      <dt>Leave trailhead</dt><dd>${fmtClock(P.start)}${P.start < P.sunrise ? ` <span class="muted" style="font-weight:400">(${Math.round((P.sunrise-P.start)*60)} min of headlamp)</span>` : ''}</dd>
-      <dt>Turnaround by</dt><dd>${fmtClock(P.turn)}</dd>
-      <dt>Back at car</dt><dd>~${fmtClock(P.back)}</dd>
+      ${P.start < P.sunrise ? `<dt>Headlamp</dt><dd style="font-weight:500">${Math.round((P.sunrise-P.start)*60)} min before sunrise</dd>` : ''}
       <dt>Sunrise / sunset</dt><dd style="font-weight:500">${fmtClock(P.sunrise)} / ${fmtClock(P.sunset)}</dd>
       <dt>Hiking time</dt><dd style="font-weight:500">${P.asc.toFixed(1)} h up, ${P.desc.toFixed(1)} h down</dd>
       <dt>On top</dt><dd style="font-weight:500">${degStr(P.temp)}F, feels ${degStr(P.chill)}F · wind ${Math.round(P.wind)}, gusts ${Math.round(P.gust)} mph</dd>
       <dt>Trailhead at start</dt><dd style="font-weight:500">${degStr(P.thStart)}F at ${fmtFt(B.base.ft)}${L.thn ? ` (${L.thn})` : ''}</dd>
     </dl>
     <div class="note">${P.turnWhy}${today && nowH > P.start ? ' <b>Today\'s recommended start has already passed.</b>' : ''}</div>`;
+  const pKey = `${vKey}|${P.start}|${P.turn}`;
+  if(SW.lastP !== pKey){ replay($('#sPlan .daybar')); SW.lastP = pKey; }
   const a = SW.data.avy;
   $('#sAvy').innerHTML = `<h2>Avalanche (CAIC)</h2>` + (!a ? '<div class="note">CAIC data unavailable right now.</div>'
     : a.none ? '<div class="note">This peak is outside CAIC\'s mapped forecast zones.</div>'
@@ -1108,12 +1241,12 @@ function renderSummit(){
   const cell = (h, html) => `<td class="${inPlan(h)?'on':''} ${Math.floor(P.turn)===h?'turn':''}">${html}</td>`;
   const rk = r => `<span class="rk ${r>=30?'h':r>=15?'m':'l'}">${r}%</span>`;
   $('#sHours').innerHTML = `<thead><tr><th>Summit</th>${hrs.map(([h])=>`<th class="${inPlan(h)?'on':''} ${Math.floor(P.turn)===h?'turn':''}">${fmtClock(h).replace(':00','').replace(' ','').toLowerCase()}</th>`).join('')}</tr></thead><tbody>
-    <tr><td>⚡ Storm risk</td>${hrs.map(([h,k]) => cell(h, rk(S.risk[k]))).join('')}</tr>
-    <tr><td>🌡 Temp °F</td>${hrs.map(([h,k]) => cell(h, Math.round(S.T[k]))).join('')}</tr>
-    <tr><td>🥶 Feels like</td>${hrs.map(([h,k]) => cell(h, Math.round(S.AT[k]))).join('')}</tr>
-    <tr><td>💨 Gust mph</td>${hrs.map(([h,k]) => cell(h, Math.round(S.gust[k]))).join('')}</tr>
-    <tr><td>❄️ Snow in</td>${hrs.map(([h,k]) => cell(h, S.snow[k] >= 0.05 ? S.snow[k].toFixed(1) : '·')).join('')}</tr>
-    <tr><td>☁️ Cloud %</td>${hrs.map(([h,k]) => cell(h, Math.round(S.cloud[k]))).join('')}</tr></tbody>`;
+    <tr><td>Storm risk</td>${hrs.map(([h,k]) => cell(h, rk(S.risk[k]))).join('')}</tr>
+    <tr><td>Temp °F</td>${hrs.map(([h,k]) => cell(h, Math.round(S.T[k]))).join('')}</tr>
+    <tr><td>Feels like</td>${hrs.map(([h,k]) => cell(h, Math.round(S.AT[k]))).join('')}</tr>
+    <tr><td>Gust mph</td>${hrs.map(([h,k]) => cell(h, Math.round(S.gust[k]))).join('')}</tr>
+    <tr><td>Snow (in)</td>${hrs.map(([h,k]) => cell(h, S.snow[k] >= 0.05 ? S.snow[k].toFixed(1) : '·')).join('')}</tr>
+    <tr><td>Cloud %</td>${hrs.map(([h,k]) => cell(h, Math.round(S.cloud[k]))).join('')}</tr></tbody>`;
   // charts
   const labels = hrs.map(([h]) => fmtClock(h).replace(':00','').replace(' ','').toLowerCase());
   const o1 = baseOpts('% risk', { y: { beginAtZero: true, suggestedMax: 60 } });
@@ -1248,19 +1381,27 @@ function renderSki(){
   const key = max72 >= 1 ? 'f72' : 'f7';
   $('#kTopTitle').textContent = key === 'f72' ? 'Powder watch: most snow in the next 72 hours (mid-mountain)' : 'Powder watch: quiet next 72 hours, so here are the most snow in the next 7 days (mid-mountain)';
   const top = [...rows].filter(r => r[key]).sort((a,b) => b[key].med - a[key].med).slice(0, 3);
-  $('#kTop').innerHTML = top.map((r,i) => `<div class="card kcard"><h3>#${i+1} · ${r.loc.n}</h3><div class="v">${snowStr(r[key].med)}</div>
-    <div class="note">range ${snowRange(r[key].lo, r[key].hi)} · next 24 h ${snowStr(r.f24?.med)} · 72 h ${snowStr(r.f72?.med)} · 7 days ${snowStr(r.f7?.med)}</div></div>`).join('')
+  const pmax = Math.max(4, ...top.map(r => r[key].hi)) * 1.08;
+  $('#kTop').innerHTML = top.map((r,i) => `<div class="card kcard ${i === 0 ? 'first' : ''}"><div class="rank">No. ${i+1}</div><h3>${r.loc.n}</h3><div class="v" data-n="${r.loc.n}">${snowStr(r[key].med)}</div>
+    ${rangeTrack(r[key].lo, r[key].med, r[key].hi, pmax, i)}
+    <div class="note">models ${snowRange(r[key].lo, r[key].hi)} · next 24 h ${snowStr(r.f24?.med)} · 72 h ${snowStr(r.f72?.med)} · 7 days ${snowStr(r.f7?.med)}</div></div>`).join('')
     || '<div class="note">Forecast unavailable.</div>';
+  if(!SK.podiumShown){ SK.podiumShown = true; replay($('#kTop')); $('#kTop').querySelectorAll('.v').forEach(v => { const r = top.find(x => x.loc.n === v.dataset.n); countSnow(v, 'pod-' + r.loc.n, r[key].med); }); }
   // table
   const cols = [['name','Resort'],['f24','Next 24h'],['f72','Next 72h'],['f7','Next 7 days'],['depth','Depth now'],['d72','72h depth Δ'],['d7','7d depth Δ'],['swe','SWE'],['pct','% of median'],['st','SNOTEL station']];
   const sorted = [...rows].sort((a,b) => { const x = sortVal(a, SK.sort), y = sortVal(b, SK.sort); if(x == null) return 1; if(y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * SK.dir; });
   const fc = f => f ? `${snowStr(f.med)} <span class="muted">(${snowRange(f.lo, f.hi)})</span>` : '–';
+  const f7max = Math.max(1, ...rows.map(r => r.f7?.med || 0));
+  const fcBar = f => f ? `<span class="cellbar" style="--w:${(100*f.med/f7max).toFixed(1)}%">${fc(f)}</span>` : '–';
+  const before = {}; document.querySelectorAll('#kTable tbody tr').forEach(tr => before[tr.dataset.n] = tr.getBoundingClientRect().top);
   const dl = v => v == null ? '–' : `${v > 0 ? '+' : ''}${v}"`;
   $('#kTable').innerHTML = `<thead><tr>${cols.map(([k,t]) => `<th data-k="${k}" class="${SK.sort===k?'sorted':''}">${t}</th>`).join('')}</tr></thead><tbody>` +
-    sorted.map(r => `<tr data-n="${r.loc.n}" class="${SK.sel===r?'sel':''}"><td>${r.loc.n}</td><td>${r.f24 ? snowStr(r.f24.med) : '–'}</td><td>${fc(r.f72)}</td><td>${fc(r.f7)}</td>
+    sorted.map(r => `<tr data-n="${r.loc.n}" class="${SK.sel===r?'sel':''}"><td>${r.loc.n}</td><td>${r.f24 ? snowStr(r.f24.med) : '–'}</td><td>${fc(r.f72)}</td><td>${fcBar(r.f7)}</td>
       <td>${r.depth == null ? '–' : r.depth + '"'}</td><td>${dl(r.d72)}</td><td>${dl(r.d7)}</td><td>${r.swe == null ? '–' : r.swe.toFixed(1) + '"'}</td>
       <td>${r.pct == null ? '<span class="muted">' + (r.med != null ? 'too early' : r.swe != null ? 'no median' : '–') + '</span>' : r.pct + '%'}</td>
       <td class="muted">${r.st ? `${r.st.name} · ${fmtFt(r.st.ft)} · ${r.st.mi.toFixed(1)} mi` : '–'}</td></tr>`).join('') + '</tbody>';
+  if(!RM.matches) document.querySelectorAll('#kTable tbody tr').forEach(tr => { const b = before[tr.dataset.n]; if(b == null) return; const d = b - tr.getBoundingClientRect().top;
+    if(Math.abs(d) > 1) tr.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.16,1,.3,1)' }); });
   // % of median chart (one bar per station that has a meaningful median)
   const pr = rows.filter(r => r.pct != null).sort((a,b) => b.pct - a.pct);
   $('#kPctNote').textContent = !rows.some(r => r.W) ? 'SNOTEL data is unavailable right now (USDA server). Reload in a minute.' : pr.length ? `Station median SWE for this date is below 0.5" at ${rows.length - pr.length} resort(s); percentages that early are misleading, so those are left out. 100% = normal for the date.` : 'Too early in the season: median SWE for this date is near zero, so % of median isn\'t meaningful yet. Check back once the snowpack builds.';
@@ -1304,10 +1445,17 @@ $('#kTable').addEventListener('click', e => {
 });
 
 // ======================= TABS =======================
+const TABS = ['forecast','summit','ski'];
+function moveInd(){ const b = $('#tabs button.on'), nav = $('#tabs'); if(!b) return; const r = b.getBoundingClientRect(), n = nav.getBoundingClientRect();
+  $('#tabInd').style.transform = `translateX(${r.left - n.left}px) scaleX(${r.width})`; }
+window.addEventListener('resize', moveInd);
 function showTab(name){
-  if(!['forecast','summit','ski'].includes(name)) name = 'forecast';
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
-  ['forecast','summit','ski'].forEach(t => $('#tab-' + t).hidden = t !== name);
+  if(!TABS.includes(name)) name = 'forecast';
+  const prev = TABS.find(t => !$('#tab-' + t).hidden), dir = prev && prev !== name ? (TABS.indexOf(name) > TABS.indexOf(prev) ? 'r' : 'l') : null;
+  document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === name); b.setAttribute('aria-selected', b.dataset.tab === name); });
+  moveInd();
+  TABS.forEach(t => $('#tab-' + t).hidden = t !== name);
+  if(dir){ const el = $('#tab-' + name); el.classList.remove('panel-in-r','panel-in-l'); void el.offsetWidth; el.classList.add('panel-in-' + dir); }
   if(name === 'forecast'){ if(!state.raw && !state.loading){ state.loading = true; load(); } setTimeout(() => state.map && state.map.invalidateSize(), 50); }
   if(name === 'summit' && !SW.data && !SW.loading){ SW.loading = true; setSummitPeak(SW.loc); }
   if(name === 'ski' && !SK.loaded) loadSki();
@@ -1317,6 +1465,9 @@ $('#tabs').addEventListener('click', e => { const b = e.target.closest('button')
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 
 // ======================= INIT =======================
+// route every loader through the shared loading bar and dim its panel while it works
+{ const wrap = (fn, panel) => async (...a) => { busy(1, panel); try { return await fn(...a); } finally { busy(-1, panel); } };
+  load = wrap(load, '#tab-forecast'); loadSummit = wrap(loadSummit, '#tab-summit'); loadSki = wrap(loadSki, '#tab-ski'); }
 try { const sp = localStorage.getItem('pf-peak'); const l = PEAK_LOCS.find(x => x.n === sp); if(l) SW.loc = l; } catch(e){}
 fillSelect(); fillPeakSelect(); initMap(); showTab(location.hash.slice(1) || 'forecast');
 </script>
